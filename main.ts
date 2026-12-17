@@ -24,14 +24,14 @@
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
 // Brief patterns, in application order; masks are the brief's too.
-const REDACTIONS: ReadonlyArray<readonly [RegExp, string]> = [
+const REDACTIONS = [
   [/(sk|pk|mfk)_[A-Za-z0-9_-]{12,}/g, "[KEY]"],
   [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[EMAIL]"],
   [/\b(?:\d{4}[- ]?){3}\d{4}\b/g, "[CARD]"],
 ];
 
 // Exported shape kept minimal: the gate runs main() once, top-level.
-function redact(text: string): string {
+function redact(text) {
   // Sequential replaces: each pass sees the previous pass's output,
   // which is what makes overlapping secrets resolve like the brief.
   let clean = text;
@@ -41,7 +41,7 @@ function redact(text: string): string {
   return clean;
 }
 
-function main(): void {
+function main() {
   const name = readdirSync("/input")[0];
   const id = name.endsWith(".in") ? name.slice(0, -3) : name;
   const text = readFileSync(`/input/${name}`, "latin1");
