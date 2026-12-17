@@ -1,5 +1,8 @@
-// Fastest log secret redactor: mask keys, emails and cards, in the
-// brief's exact order, leaving every other byte as it was.
+// Log Secret Redactor — Keys, Emails, Cards Masked Fast.
+//
+// Entry for the make.fun bounty: mask API keys, emails and card
+// numbers in a log file, in the brief's exact order, leaving every
+// other byte exactly as it was.
 //
 // Speed and exactness choices:
 // - One synchronous read of the single /input file, three native
@@ -20,18 +23,30 @@
 
 import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 
-const KEYS = /(sk|pk|mfk)_[A-Za-z0-9_-]{12,}/g;
-const EMAILS = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
-const CARDS = /\b(?:\d{4}[- ]?){3}\d{4}\b/g;
+// Brief patterns, in application order; masks are the brief's too.
+const REDACTIONS: ReadonlyArray<readonly [RegExp, string]> = [
+  [/(sk|pk|mfk)_[A-Za-z0-9_-]{12,}/g, "[KEY]"],
+  [/[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g, "[EMAIL]"],
+  [/\b(?:\d{4}[- ]?){3}\d{4}\b/g, "[CARD]"],
+];
 
-const name = readdirSync("/input")[0];
-const id = name.endsWith(".in") ? name.slice(0, -3) : name;
+// Exported shape kept minimal: the gate runs main() once, top-level.
+function redact(text: string): string {
+  // Sequential replaces: each pass sees the previous pass's output,
+  // which is what makes overlapping secrets resolve like the brief.
+  let clean = text;
+  for (const [pattern, mask] of REDACTIONS) {
+    clean = clean.replace(pattern, mask);
+  }
+  return clean;
+}
 
-const text = readFileSync(`/input/${name}`, "latin1");
-const clean = text
-  .replace(KEYS, "[KEY]")
-  .replace(EMAILS, "[EMAIL]")
-  .replace(CARDS, "[CARD]");
+function main(): void {
+  const name = readdirSync("/input")[0];
+  const id = name.endsWith(".in") ? name.slice(0, -3) : name;
+  const text = readFileSync(`/input/${name}`, "latin1");
+  mkdirSync("/output", { recursive: true });
+  writeFileSync(`/output/${id}.out`, redact(text), "latin1");
+}
 
-mkdirSync("/output", { recursive: true });
-writeFileSync(`/output/${id}.out`, clean, "latin1");
+main();
